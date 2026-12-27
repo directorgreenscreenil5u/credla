@@ -1,11 +1,11 @@
-# The site is kept here in parts (credla-site.part-*), because it holds thousands of pictures.
-# This puts the parts together and puts the site online. It runs when SHA256SUMS changes, or by hand from the Actions page.
+# The site is kept in the release named "site", in parts, because it holds thousands of pictures.
+# This takes the parts, puts them together and puts the site online. It runs when this file changes, or by hand from the Actions page.
 name: Put the site online
 
 on:
   push:
     branches: ["main"]
-    paths: ["SHA256SUMS"]
+    paths: [".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -24,14 +24,16 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
       - name: Put the parts together
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          mkdir parts site
+          gh release download site --repo "$GITHUB_REPOSITORY" --dir parts
+          cd parts
           sha256sum -c SHA256SUMS
-          mkdir site
-          cat credla-site.part-* | tar -x -C site
-          test -f site/index.html
+          cat credla-site.part-* | tar -x -C ../site
+          test -f ../site/index.html
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
